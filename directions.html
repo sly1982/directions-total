@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TotalEnergies – Code directionnel</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background:#000;
+      color:#fff;
+      font-family: system-ui, sans-serif;
+    }
+
+    canvas#matrix {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    .overlay {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 40px;
+      text-align: center;
+    }
+
+    .title-main {
+      font-weight: 700;
+      font-size: 1.4rem;
+      color: #ff3333;
+    }
+    .title-sub { font-weight: 600; margin-bottom: 24px; }
+
+    .compass {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      grid-template-rows: repeat(3,1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 260px;
+    }
+
+    .compass-cell { height: 70px; display:flex; align-items:center; justify-content:center; }
+    .empty { background: transparent; }
+
+    .arrow-btn {
+      width: 100%;
+      height:100%;
+      border-radius: 16px;
+      background: rgba(0,0,0,0.7);
+      border:2px solid #ffff00;
+      font-size:2rem;
+      color:#ffff66;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      box-shadow:0 0 10px rgba(255,255,0,0.5);
+      user-select:none;
+    }
+    .arrow-btn.selected {
+      background: rgba(255,255,0,0.25);
+      box-shadow:0 0 16px rgba(255,255,0,1);
+    }
+
+    .code-display {
+      margin-top:12px;
+      font-size:1.4rem;
+      display:flex;
+      gap:10px;
+    }
+
+    .slot {
+      width:20px;
+      height:20px;
+      border-bottom:2px solid #ffff00;
+    }
+
+    .status { margin-top:6px; min-height:22px; }
+    .status-ok { color:#00ff66; }
+    .status-error { color:#ff4444; }
+
+    .buttons { margin-top:10px; display:flex; gap:12px; }
+    button {
+      padding:10px 18px;
+      border:none;
+      border-radius:50px;
+      font-weight:600;
+      cursor:pointer;
+      background:#ffff00;
+      color:#000;
+    }
+    button.secondary {
+      background:#222;
+      border:1px solid #ffff00;
+      color:#ffff00;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<div class="overlay">
+  <div class="title-main">TOTAL ENERGIES</div>
+  <div class="title-sub">TEAM BUILDING DRM</div>
+
+  <div class="compass">
+    <div class="compass-cell empty"></div>
+    <div class="compass-cell"><div class="arrow-btn" data-dir="U">↑</div></div>
+    <div class="compass-cell empty"></div>
+
+    <div class="compass-cell"><div class="arrow-btn" data-dir="L">←</div></div>
+    <div class="compass-cell empty"></div>
+    <div class="compass-cell"><div class="arrow-btn" data-dir="R">→</div></div>
+
+    <div class="compass-cell empty"></div>
+    <div class="compass-cell"><div class="arrow-btn" data-dir="D">↓</div></div>
+    <div class="compass-cell empty"></div>
+  </div>
+
+  <div class="code-display">
+    <div class="slot" id="s1"></div>
+    <div class="slot" id="s2"></div>
+    <div class="slot" id="s3"></div>
+    <div class="slot" id="s4"></div>
+  </div>
+
+  <div class="status" id="statusMessage"></div>
+
+  <div class="buttons">
+    <button id="checkBtn">Valider</button>
+    <button id="resetBtn" class="secondary">Réinitialiser</button>
+  </div>
+</div>
+
+<script>
+  /* Matrix */
+  const canvas=document.getElementById("matrix"),ctx=canvas.getContext("2d");
+  function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+  resize(); window.onresize=resize;
+
+  const chars="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",fontSize=16;
+  let cols=Math.floor(canvas.width/fontSize);
+  let drops=Array.from({length:cols}).map(()=>1);
+
+  function draw(){
+    ctx.fillStyle="rgba(0,0,0,0.15)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle="#ffff66";
+    ctx.font=fontSize+"px monospace";
+
+    drops.forEach((y,i)=>{
+      const text=chars[Math.floor(Math.random()*chars.length)];
+      ctx.fillText(text,i*fontSize,y*fontSize);
+      if(y*fontSize>canvas.height && Math.random()>0.975) drops[i]=0;
+      drops[i]++;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+
+  /* LOGIQUE CODE */
+  const GOOD = "UDRL"; // haut bas droite gauche
+
+  let code = "";
+  const arrows=document.querySelectorAll(".arrow-btn");
+  const slots=[...document.querySelectorAll(".slot")];
+  const status=document.getElementById("statusMessage");
+
+  arrows.forEach(btn=>{
+    btn.onclick=()=>{
+      if(code.length>=4) return;
+      code+=btn.dataset.dir;
+      btn.classList.add("selected");
+      slots[code.length-1].style.borderBottomColor="#00ff66";
+    };
+  });
+
+  document.getElementById("checkBtn").onclick=()=>{
+    if(code === GOOD){
+      status.textContent="CODE BON";
+      status.className="status status-ok";
+    } else {
+      status.textContent="ERREUR";
+      status.className="status status-error";
+    }
+  };
+
+  document.getElementById("resetBtn").onclick=()=>{
+    code="";
+    status.textContent="";
+    status.className="status";
+    arrows.forEach(a=>a.classList.remove("selected"));
+    slots.forEach(s=>s.style.borderBottomColor="#ffff00");
+  };
+</script>
+
+</body>
+</html>
